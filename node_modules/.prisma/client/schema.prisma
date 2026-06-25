@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+  role     Role   @default(STUDENT)
+
+  student       Student?
+  notifications Notification[]
+
+  createdAt DateTime @default(now())
+}
+
+model Student {
+  id         Int    @id @default(autoincrement())
+  age        Int
+  department String
+  phone      String
+
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  enrollments Enrollment[]
+  attendances Attendance[]
+  marks       Marks[]
+}
+
+model Course {
+  id          Int    @id @default(autoincrement())
+  title       String
+  description String
+
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id Int @id @default(autoincrement())
+
+  studentId Int
+  courseId  Int
+
+  student Student @relation(fields: [studentId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, courseId])
+}
+
+model Attendance {
+  id Int @id @default(autoincrement())
+
+  studentId Int
+  date      DateTime
+  status    AttendanceStatus
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Marks {
+  id Int @id @default(autoincrement())
+
+  studentId Int
+  subject   String
+  marks     Int
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model OTP {
+  id Int @id @default(autoincrement())
+
+  email String
+  otp   String
+
+  expiresAt DateTime
+
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id      Int     @id @default(autoincrement())
+  title   String
+  message String
+  type    String
+  isRead  Boolean @default(false)
+
+  userId Int?
+
+  user User? @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+}
